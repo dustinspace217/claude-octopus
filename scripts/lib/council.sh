@@ -882,7 +882,14 @@ council_provider_is_available() {
 
 council_pick_provider() {
     local preferred="$1"
-    if council_provider_is_available "$preferred"; then
+    # Only short-circuit to the preferred provider when it ADDS a new lab/org to the
+    # roster. If the preferred provider's org is already seated (e.g. a second
+    # codex-backed persona after the first), fall through to the diversity loop below
+    # so an available but un-seated provider (opencode, qwen, ...) gets the seat.
+    # Without this guard the preferred short-circuit meant available extra providers
+    # were never seated, so a council never grew past the 2-3 orgs whose personas
+    # happen to be preferred — the opposite of the multi-lab goal.
+    if council_provider_is_available "$preferred" && ! council_roster_has_provider_org "$(council_provider_org "$preferred")"; then
         echo "$preferred"
         return 0
     fi
