@@ -72,7 +72,12 @@ validate_agy_model_name() {
     fi
 
     local available_models=""
-    if ! available_models="$(agy models 2>/dev/null)" || [[ -z "$available_models" ]]; then
+    # Detach stdin: `agy models` reads inherited stdin as a prompt and answers it
+    # (returning agent chatter instead of a model list) when the caller has data on
+    # stdin, e.g. during council dispatch. That made a valid OCTOPUS_AGY_MODEL pin
+    # get rejected and silently fall back to the default model. </dev/null forces
+    # the model-listing subcommand to run as intended.
+    if ! available_models="$(agy models </dev/null 2>/dev/null)" || [[ -z "$available_models" ]]; then
         log ERROR "Cannot validate OCTOPUS_AGY_MODEL because 'agy models' returned no models"
         return 1
     fi
